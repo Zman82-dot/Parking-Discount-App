@@ -1,19 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <title>{{ title }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='main.css') }}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LAZ Parking Discount Generator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <style>
+        
+       
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Light gray background */
+        }
+    </style>
+    <!-- Load JsBarcode Library -->
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
 
-<body>
-    <div class="App">
-        <header class="App-header">
-            <img src="{{ url_for('static', filename='Octocat.png') }}" class="App-logo" alt="logo" />
-            <p>
-                GitHub Codespaces <span class="heart">♥️</span> Flask
-            </p>
-            <p class="small">
-                Edit <code>templates/index.html</code> and refresh to see your changes!
-            </p>
-        </header>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="app" class="w-full max-w-md bg-white rounded-xl shadow-2xl p-6 md:p-8" style="box-shadow: gray 25px 25px 25px">
+        <!-- Header --><div style="border-radius:30px;"><image src="static/images/Picture1.jpg" style="margin:30px; padding:15px;margin-left:10px; align-items: start;"></image></div>
+        <br><br>
+        <h1 class="text-3xl font-bold text-center text-indigo-700 mb-2">LAZ Parking</h1>
+        <p class="text-center text-lg text-gray-600 mb-6"> 1700 Market Street</p>
+        <p class="text-center text-lg text-gray-600 mb-6">Deloitte Employee Discount Parking Voucher</p>
+
+        <!-- Configuration Display -->
+        <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-lg mb-6 shadow-inner">
+            <div class="flex justify-between font-medium text-gray-700">
+                <span>Daily Rate:</span>
+                <span id="dailyRateText">$44.00</span>
+            </div>
+            <div class="flex justify-between font-medium text-green-700">
+                <span>Discount:</span>
+                <span id="discountAmountText">-$26.00</span>
+            </div>
+            <div class="flex justify-between font-bold text-lg text-indigo-800 border-t border-indigo-300 mt-2 pt-2">
+                <span>Final Rate:</span>
+                <span id="finalRateText">$18.00</span>
+            </div>
+        </div>
+
+        <!-- Voucher Display Area -->
+        <div id="voucherContainer" class="hidden text-center transition-all duration-300 ease-in-out border-2 border-dashed border-indigo-300 p-4 rounded-xl bg-white shadow-lg">
+            <h2 class="text-xl font-semibold text-indigo-700 mb-3">Your Discount Voucher</h2>
+            
+            <!-- Barcode SVG will be rendered here -->
+            <svg id="barcode" class="w-full h-24 mb-3"></svg>
+
+            <p class="text-sm text-gray-500 mb-4">Scan this barcode at the exit gate for the discounted rate.</p>
+            
+            <div class="bg-gray-50 p-3 rounded-lg border">
+                <p class="text-sm font-medium text-gray-600">Voucher Code:</p>
+                <p id="voucherCodeDisplay" class="text-lg font-mono font-bold text-gray-800 break-all"></p>
+            </div>
+        </div>
+        
+        <!-- Button -->
+        <button onclick="generateVoucher()" id="generateButton" 
+            class="w-full py-3 mt-6 bg-indigo-600 text-white font-semibold rounded-lg shadow-lg hover:bg-indigo-700 transition duration-150 ease-in-out transform hover:scale-[1.01] active:bg-indigo-800 focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50">
+            Generate Discount Voucher
+        </button>
+
     </div>
-</body>
 
+    <script>
+        // --- Core Configuration (Matches Python Script) ---
+        const DAILY_RATE = 44.00;
+        const DISCOUNT_AMOUNT = 18.00;
+        const VOUCHER_PREFIX = "LAZ-DISC-";
+
+        /**
+         * Calculates the final discounted parking rate.
+         * @returns {number} The final rate.
+         */
+        function calculateDiscountedRate() {
+            return DAILY_RATE - DISCOUNT_AMOUNT;
+        }
+
+        /**
+         * Generates a unique data string suitable for a Code 128 barcode.
+         * @param {number} discountedRate - The final price.
+         * @returns {string} The formatted barcode data string.
+         */
+        function generateBarcodeData(discountedRate) {
+            // Convert rate to cents (integer)
+            const rateInCents = Math.round(discountedRate * 100);
+            
+            // Generate a unique 8-character alphanumeric ID
+            const uniqueId = Math.random().toString(36).substring(2, 10).toUpperCase();
+            
+            // Format: PREFIX-RATECENT-UNIQUEID (e.g., LAZ-DISC-2600-A1B2C3D4)
+            const barcodeData = `${VOUCHER_PREFIX}${String(rateInCents).padStart(4, '0')}-${uniqueId}`;
+            return barcodeData;
+        }
+
+        /**
+         * Generates and displays the voucher and barcode.
+         */
+        function generateVoucher() {
+            try {
+                const finalRate = calculateDiscountedRate();
+                const barcodeData = generateBarcodeData(finalRate);
+
+                const voucherContainer = document.getElementById('voucherContainer');
+                const voucherCodeDisplay = document.getElementById('voucherCodeDisplay');
+                const generateButton = document.getElementById('generateButton');
+
+                // 1. Update UI and Button State
+                generateButton.textContent = 'Generating...';
+                generateButton.disabled = true;
+
+                // 2. Display the Voucher Code
+                voucherCodeDisplay.textContent = barcodeData;
+                voucherContainer.classList.remove('hidden');
+
+                // 3. Render the Barcode using JsBarcode
+                JsBarcode("#barcode", barcodeData, {
+                    format: "CODE128", // Standard barcode format
+                    displayValue: false, // Do not show the text below the barcode (we display it separately)
+                    width: 2,
+                    height: 100,
+                    margin: 5
+                });
+
+                // 4. Reset Button State after a short delay for visual effect
+                setTimeout(() => {
+                    generateButton.textContent = 'Generate New Discount Voucher';
+                    generateButton.disabled = false;
+                }, 500);
+
+            } catch (error) {
+                console.error("Error generating voucher:", error);
+                // Simple error display (since we can't use alert)
+                const app = document.getElementById('app');
+                const errorDiv = document.createElement('div');
+                errorDiv.className = "mt-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg";
+                errorDiv.textContent = "An error occurred during generation. See console for details.";
+                app.appendChild(errorDiv);
+
+                const generateButton = document.getElementById('generateButton');
+                generateButton.textContent = 'Error - Try Again';
+                generateButton.disabled = false;
+            }
+        }
+    </script>
+</body>
 </html>
+
+
